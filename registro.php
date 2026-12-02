@@ -125,4 +125,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="contenedor">AgendaWeb · Leslie · 2026</div>
     </footer>
 </body>
-</html>
+</html>  
