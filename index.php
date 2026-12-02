@@ -135,7 +135,10 @@ $mysqli->close();
                     <?php endif; ?>
                 </p>
             </div>
-            <a href="registrar.php" class="btn-primary">+ Nuevo evento</a>
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <a href="api.php" class="btn-secondary" target="_blank" rel="noopener">Ver JSON (API)</a>
+                <a href="registrar.php" class="btn-primary">+ Nuevo evento</a>
+            </div>
         </div>
 
         <form class="buscador" method="get" action="index.php" role="search">
@@ -178,4 +181,4 @@ $mysqli->close();
         <div class="contenedor">AgendaWeb · Leslie · 2026</div>
     </footer>
 </body>
-</html> 
+</html>
