@@ -1,8 +1,7 @@
 <?php
-
+require __DIR__ . '/partes/sesion.php';
 require 'conexion.php';
 
-// Obtener el ID del evento a editar
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$id) {
@@ -10,7 +9,6 @@ if (!$id) {
     exit;
 }
 
-// Cargar categorías desde la base de datos para el <select>
 $resultadoCat = $mysqli->query('SELECT id, nombre FROM categorias ORDER BY nombre');
 $categorias = $resultadoCat->fetch_all(MYSQLI_ASSOC);
 $idsValidos = array_map('intval', array_column($categorias, 'id'));
@@ -22,23 +20,19 @@ $hora = '';
 $categoriaId = 0;
 $descripcion = '';
 
-// Si es una petición POST (cuando guardan los cambios del formulario)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
     $titulo = trim($_POST['titulo'] ?? '');
     $fecha = trim($_POST['fecha'] ?? '');
     $hora = trim($_POST['hora'] ?? '');
     $categoriaId = (int) ($_POST['categoria_id'] ?? 0);
     $descripcion = trim($_POST['descripcion'] ?? '');
 
-    // Validación de Título
     if ($titulo === '') {
         $errores['titulo'] = 'El título es obligatorio.';
     } elseif (mb_strlen($titulo) > 120) {
         $errores['titulo'] = 'Máximo 120 caracteres.';
     }
 
-    // Validación de Fecha
     if ($fecha === '') {
         $errores['fecha'] = 'La fecha es obligatoria.';
     } else {
@@ -48,27 +42,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // Validación de Categoría
     if (!in_array($categoriaId, $idsValidos, true)) {
         $errores['categoria_id'] = 'Elige una categoría válida.';
     }
 
-    // Validación de Descripción
     if (mb_strlen($descripcion) > 500) {
         $errores['descripcion'] = 'Máximo 500 caracteres.';
     }
 
-    // ACTUALIZAR EN LA BASE DE DATOS
     if (empty($errores)) {
         $horaBD = ($hora !== '') ? $hora : null;
         $descripcionBD = ($descripcion !== '') ? $descripcion : null;
 
         $sql = "UPDATE eventos 
                 SET titulo = ?, fecha = ?, hora = ?, categoria_id = ?, descripcion = ?
-                WHERE id = ?";
+                WHERE id = ? AND usuario_id = ?";
 
         $stmt = $mysqli->prepare($sql);
-        $stmt->bind_param("sssisi", $titulo, $fecha, $horaBD, $categoriaId, $descripcionBD, $id);
+        $stmt->bind_param("sssisii", $titulo, $fecha, $horaBD, $categoriaId, $descripcionBD, $id, $usuarioId);
         $stmt->execute();
         $stmt->close();
         $mysqli->close();
@@ -76,12 +67,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: index.php?editado=1');
         exit;
     }
-
 } else {
-    // Si es GET, cargamos los datos actuales del evento desde la base de datos
-    $sql = "SELECT titulo, fecha, hora, categoria_id, descripcion FROM eventos WHERE id = ?";
+    $sql = "SELECT titulo, fecha, hora, categoria_id, descripcion FROM eventos WHERE id = ? AND usuario_id = ?";
     $stmt = $mysqli->prepare($sql);
-    $stmt->bind_param("i", $id);
+    $stmt->bind_param("ii", $id, $usuarioId);
     $stmt->execute();
     $resultado = $stmt->get_result();
     $evento = $resultado->fetch_assoc();
@@ -110,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="estilos.css?v=2">
+    <link rel="stylesheet" href="estilos.css?v=6">
 </head>
 <body>
     <header class="site-header">
@@ -119,6 +108,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <nav class="nav">
                 <a href="index.php" class="nav__link">Mis eventos</a>
                 <a href="registrar.php" class="nav__link">Nuevo evento</a>
+                <span class="nav__link">Hola, <?= htmlspecialchars($usuarioNombre, ENT_QUOTES, 'UTF-8') ?></span>
+                <a href="logout.php" class="nav__link">Salir</a>
             </nav>
         </div>
     </header>
@@ -133,7 +124,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
             <form class="formulario" method="post" action="">
-                <!-- TÍTULO -->
                 <div class="campo">
                     <label for="titulo">Título del evento</label>
                     <input type="text" id="titulo" name="titulo" maxlength="120" value="<?= htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8') ?>" required>
@@ -142,7 +132,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php endif; ?>
                 </div>
 
-                <!-- FECHA Y HORA -->
                 <div class="fila">
                     <div class="campo">
                         <label for="fecha">Fecha</label>
@@ -158,7 +147,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
-                <!-- CATEGORÍA -->
                 <div class="campo">
                     <label for="categoria_id">Categoría</label>
                     <select id="categoria_id" name="categoria_id" required>
@@ -174,7 +162,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php endif; ?>
                 </div>
 
-                <!-- DESCRIPCIÓN -->
                 <div class="campo">
                     <label for="descripcion">Descripción</label>
                     <textarea id="descripcion" name="descripcion" rows="4" maxlength="500"><?= htmlspecialchars($descripcion, ENT_QUOTES, 'UTF-8') ?></textarea>
@@ -183,7 +170,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php endif; ?>
                 </div>
 
-                <!-- BOTONES -->
                 <div class="acciones">
                     <a href="index.php" class="btn-secondary">Cancelar</a>
                     <button type="submit" class="btn-primary">Guardar cambios</button>
